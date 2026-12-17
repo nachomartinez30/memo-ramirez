@@ -7,8 +7,8 @@ const display = Bebas_Neue({ variable: "--font-bebas", weight: "400", subsets: [
 const sans = Inter({ variable: "--font-inter", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: `${artist.name} | ${artist.role}`,
-  description: `${artist.name}, ${artist.role.toLowerCase()}. ${artist.tagline}.`,
+  title: artist.name,
+  description: `${artist.name}. ${artist.tagline}.`,
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

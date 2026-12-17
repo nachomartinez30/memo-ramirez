@@ -34,7 +34,7 @@ export function Contact() {
         </div>
       </motion.div>
       <footer className="mt-32 text-xs uppercase tracking-widest text-white/30">
-        © {artist.name}. {artist.role}.
+        © {artist.name}.
       </footer>
     </section>
   );

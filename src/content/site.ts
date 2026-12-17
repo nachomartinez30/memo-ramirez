@@ -12,9 +12,8 @@ export const artist = {
   name: "Memo Ramírez",
   firstName: "Memo",
   lastName: "Ramírez",
-  role: "Acordeonista profesional",
   tagline: "El fuelle que hace temblar los escenarios",
-  bio: "Desde niño el acordeón fue su voz. Hoy es el músico que las bandas más prestigiosas llaman cuando el escenario exige fuego, precisión y sentimiento. Cada nota es una historia de carretera, de fiestas que no terminan y de un estilo que no se copia.",
+  bio: "Desde niño el acordeón fue su voz. Hoy es a quien las bandas más prestigiosas llaman cuando el escenario exige fuego, precisión y sentimiento. Cada nota es una historia de carretera, de fiestas que no terminan y de un estilo que no se copia.",
   email: "booking@example.com",
   phone: "+52 000 000 0000",
 };
@@ -24,7 +23,7 @@ export const intro = {
   kicker: "Bienvenidos",
   title: "Sube el volumen",
   message:
-    "Estás a punto de entrar al escenario de un acordeonista que ha tocado con los más grandes del regional mexicano. Prepárate para sentir el fuelle.",
+    "Estás a punto de entrar a un lugar donde el fuelle manda. Prepárate para sentirlo.",
   enter: "Entrar",
   enterMuted: "Entrar sin sonido",
 };

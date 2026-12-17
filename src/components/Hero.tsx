@@ -43,14 +43,6 @@ export function Hero() {
       />
 
       <motion.div style={{ y: titleY, opacity: titleOpacity }} className="relative z-10 px-6 text-center">
-        <motion.p
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8 }}
-          className="mb-4 text-sm uppercase tracking-[0.5em] text-gold"
-        >
-          {artist.role}
-        </motion.p>
         <h1 className="font-display text-[18vw] leading-[0.85] md:text-[12rem]">
           {[artist.firstName, artist.lastName].map((word, i) => (
             <motion.span
