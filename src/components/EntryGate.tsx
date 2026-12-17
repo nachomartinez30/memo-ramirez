@@ -2,17 +2,27 @@
 
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { artist } from "@/content/site";
+import { intro } from "@/content/site";
+import { BURST_DURATION_MS, createBurst, Explosion, type Burst } from "./Explosion";
 
 const EASE = [0.76, 0, 0.24, 1] as const;
 
 /**
  * Full-screen entrance shown on every visit. Browsers only allow audio after a user gesture,
  * so the "Entrar" click is what lets the background song start the moment the site opens.
- * On enter, the screen splits in two halves that slide to the sides, like an accordion opening.
+ * On enter, the screen splits in two halves that slide to the sides, like an accordion opening;
+ * "Entrar" also sets off an explosion from the button.
  */
 export function EntryGate({ onEnter }: { onEnter: (withSound: boolean) => void }) {
   const [open, setOpen] = useState(true);
+  const [burst, setBurst] = useState<Burst | null>(null);
+
+  // Remove the explosion layer once its animation is over.
+  useEffect(() => {
+    if (!burst) return;
+    const timer = setTimeout(() => setBurst(null), BURST_DURATION_MS + 200);
+    return () => clearTimeout(timer);
+  }, [burst]);
 
   // Lock scrolling while the gate is up.
   useEffect(() => {
@@ -26,13 +36,22 @@ export function EntryGate({ onEnter }: { onEnter: (withSound: boolean) => void }
     };
   }, [open]);
 
-  function enter(withSound: boolean) {
+  function enter(withSound: boolean, origin?: HTMLElement) {
     // Must run inside the click handler so the browser treats it as user-initiated playback.
     onEnter(withSound);
-    setOpen(false);
+    if (!origin) {
+      setOpen(false);
+      return;
+    }
+    const rect = origin.getBoundingClientRect();
+    setBurst(createBurst(rect.left + rect.width / 2, rect.top + rect.height / 2));
+    // Let the blast land for a moment before the gate opens.
+    setTimeout(() => setOpen(false), 180);
   }
 
   return (
+    <>
+    {burst && <Explosion key={burst.id} burst={burst} />}
     <AnimatePresence>
       {open && (
         <div key="gate" role="dialog" aria-modal="true" aria-label="Entrada al sitio" className="fixed inset-0 z-[100]">
@@ -56,30 +75,33 @@ export function EntryGate({ onEnter }: { onEnter: (withSound: boolean) => void }
             transition={{ duration: 0.6 }}
             className="relative flex h-full flex-col items-center justify-center px-6 text-center"
           >
-            <p className="mb-4 text-sm uppercase tracking-[0.5em] text-gold">{artist.role}</p>
-            <h1 className="font-display text-7xl leading-[0.9] md:text-9xl">{artist.name.toUpperCase()}</h1>
-            <p className="mt-4 text-white/70">{artist.tagline}</p>
+            <div className="flex max-w-2xl flex-col items-center rounded-3xl relative z-10 border border-gold/40 bg-ink/95 px-8 py-12 shadow-2xl backdrop-blur-md md:px-14">
+            <p className="mb-4 text-sm uppercase tracking-[0.5em] text-gold">{intro.kicker}</p>
+            <h2 className="font-display text-6xl leading-[0.9] md:text-8xl">{intro.title}</h2>
+            <p className="mt-6 max-w-xl text-lg text-white/80">{intro.message}</p>
 
             <motion.button
               type="button"
-              onClick={() => enter(true)}
+              onClick={(e) => enter(true, e.currentTarget)}
               autoFocus
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.97 }}
               className="mt-12 rounded-full bg-gold px-12 py-5 text-lg font-semibold uppercase tracking-widest text-black shadow-[0_0_50px_rgba(212,160,23,0.5)]"
             >
-              🔊 Entrar
+              {intro.enter}
             </motion.button>
             <button
               type="button"
               onClick={() => enter(false)}
               className="mt-5 text-xs uppercase tracking-widest text-white/50 underline-offset-4 hover:text-white hover:underline"
             >
-              Entrar sin sonido
+              {intro.enterMuted}
             </button>
+            </div>
           </motion.div>
         </div>
       )}
     </AnimatePresence>
+    </>
   );
 }

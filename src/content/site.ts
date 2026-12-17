@@ -19,6 +19,16 @@ export const artist = {
   phone: "+52 000 000 0000",
 };
 
+// Welcome message on the entry screen.
+export const intro = {
+  kicker: "Bienvenidos",
+  title: "Sube el volumen",
+  message:
+    "Estás a punto de entrar al escenario de un acordeonista que ha tocado con los más grandes del regional mexicano. Prepárate para sentir el fuelle.",
+  enter: "Entrar",
+  enterMuted: "Entrar sin sonido",
+};
+
 export const stats = [
   { value: 20, suffix: "+", label: "Años de trayectoria" },
   { value: 1500, suffix: "+", label: "Presentaciones en vivo" },
