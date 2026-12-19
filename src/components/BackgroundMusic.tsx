@@ -20,6 +20,7 @@ export function BackgroundMusic() {
   const userPausedRef = useRef(false);
   const duckedRef = useRef(false);
   const [playing, setPlaying] = useState(false);
+  const [audioReady, setAudioReady] = useState(false);
 
   function start() {
     const el = audioRef.current;
@@ -31,8 +32,19 @@ export function BackgroundMusic() {
   /** Called from the entry gate's click, so the browser allows playback with sound. */
   function enter(withSound: boolean) {
     userPausedRef.current = !withSound;
+    if (withSound && !audioReady) return;
     start().catch(() => {});
   }
+
+  // Mark ready when enough of the file is buffered to start playback (or already cached).
+  useEffect(() => {
+    const el = audioRef.current;
+    if (!el) return;
+    const markReady = () => setAudioReady(true);
+    if (el.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) markReady();
+    el.addEventListener("canplay", markReady);
+    return () => el.removeEventListener("canplay", markReady);
+  }, []);
 
   // Duck under the showcase video's sound.
   useEffect(() => {
@@ -71,7 +83,7 @@ export function BackgroundMusic() {
 
   return (
     <>
-      <EntryGate onEnter={enter} />
+      <EntryGate onEnter={enter} audioReady={audioReady} />
       <audio
         ref={audioRef}
         src={music.src}

@@ -25,6 +25,7 @@ export const intro = {
   message:
     "Estás a punto de entrar a un lugar donde el fuelle manda. Prepárate para sentirlo.",
   enter: "Entrar",
+  enterLoading: "Cargando…",
   enterMuted: "Entrar sin sonido",
 };
 

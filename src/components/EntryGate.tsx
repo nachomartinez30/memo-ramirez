@@ -10,10 +10,18 @@ const EASE = [0.76, 0, 0.24, 1] as const;
 /**
  * Full-screen entrance shown on every visit. Browsers only allow audio after a user gesture,
  * so the "Entrar" click is what lets the background song start the moment the site opens.
+ * "Entrar" stays disabled until the background track can start playing, so a fast click
+ * cannot race ahead of the audio download.
  * On enter, the screen splits in two halves that slide to the sides, like an accordion opening;
  * "Entrar" also sets off an explosion from the button.
  */
-export function EntryGate({ onEnter }: { onEnter: (withSound: boolean) => void }) {
+export function EntryGate({
+  onEnter,
+  audioReady,
+}: {
+  onEnter: (withSound: boolean) => void;
+  audioReady: boolean;
+}) {
   const [open, setOpen] = useState(true);
   const [burst, setBurst] = useState<Burst | null>(null);
 
@@ -37,6 +45,7 @@ export function EntryGate({ onEnter }: { onEnter: (withSound: boolean) => void }
   }, [open]);
 
   function enter(withSound: boolean, origin?: HTMLElement) {
+    if (withSound && !audioReady) return;
     // Must run inside the click handler so the browser treats it as user-initiated playback.
     onEnter(withSound);
     if (!origin) {
@@ -83,12 +92,14 @@ export function EntryGate({ onEnter }: { onEnter: (withSound: boolean) => void }
             <motion.button
               type="button"
               onClick={(e) => enter(true, e.currentTarget)}
-              autoFocus
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.97 }}
-              className="mt-12 rounded-full bg-gold px-12 py-5 text-lg font-semibold uppercase tracking-widest text-black shadow-[0_0_50px_rgba(212,160,23,0.5)]"
+              disabled={!audioReady}
+              aria-busy={!audioReady}
+              autoFocus={audioReady}
+              whileHover={audioReady ? { scale: 1.05 } : undefined}
+              whileTap={audioReady ? { scale: 0.97 } : undefined}
+              className="mt-12 rounded-full bg-gold px-12 py-5 text-lg font-semibold uppercase tracking-widest text-black shadow-[0_0_50px_rgba(212,160,23,0.5)] disabled:cursor-wait disabled:opacity-60 disabled:shadow-none"
             >
-              {intro.enter}
+              {audioReady ? intro.enter : intro.enterLoading}
             </motion.button>
             <button
               type="button"
