@@ -27,8 +27,8 @@ export function VideoShowcase() {
 
   // Play while visible and turn the sound on as soon as the section is in focus.
   // Browsers only allow audio after a user gesture (click, tap, key): scrolling does not count.
-  // So: unmute right away if the page already had a gesture, otherwise on the first gesture
-  // made while the section is visible. Respects the OS "reduce motion" setting.
+  // A previous click (Entrar) is not always enough for a later unmute, so a rejected play()
+  // waits for the next gesture while this section is visible. Respects "reduce motion".
   useEffect(() => {
     const el = videoRef.current;
     if (!el) return;
@@ -39,31 +39,50 @@ export function VideoShowcase() {
       return;
     }
 
-    el.play().catch(() => {});
-    if (userMutedRef.current) return;
+    let cancelled = false;
+    let removeGesture = () => {};
+
+    const arm = () => {
+      removeGesture();
+      const onGesture = () => {
+        if (!userMutedRef.current) unmute();
+      };
+      GESTURE_EVENTS.forEach((type) => window.addEventListener(type, onGesture, { once: true }));
+      removeGesture = () => GESTURE_EVENTS.forEach((type) => window.removeEventListener(type, onGesture));
+    };
 
     const unmute = () => {
+      if (cancelled || userMutedRef.current) return;
       el.muted = false;
-      el.volume = 0;
+      el.volume = 0.001;
       el.play()
-        .then(() => fadeVolume(el, 1, 800, fadeRef))
+        .then(() => {
+          if (cancelled || userMutedRef.current) return;
+          fadeVolume(el, 1, 800, fadeRef);
+        })
         .catch(() => {
-          // Blocked by the browser: fall back to silent playback.
+          // Blocked by the browser: stay silent and try again on the next real gesture.
           el.muted = true;
           el.play().catch(() => {});
+          if (!cancelled && !userMutedRef.current) arm();
         });
     };
 
-    if (navigator.userActivation?.hasBeenActive) {
-      unmute();
-      return;
+    el.play().catch(() => {});
+    if (userMutedRef.current) {
+      return () => {
+        cancelled = true;
+      };
     }
 
-    const onGesture = () => {
-      if (!userMutedRef.current) unmute();
+    const activation = navigator.userActivation;
+    if (activation?.hasBeenActive || activation?.isActive) unmute();
+    else arm();
+
+    return () => {
+      cancelled = true;
+      removeGesture();
     };
-    GESTURE_EVENTS.forEach((type) => window.addEventListener(type, onGesture, { once: true }));
-    return () => GESTURE_EVENTS.forEach((type) => window.removeEventListener(type, onGesture));
   }, [inView, reduceMotion]);
 
   // Cancel any running volume fade on unmount.

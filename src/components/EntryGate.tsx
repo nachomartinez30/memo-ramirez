@@ -10,8 +10,9 @@ const EASE = [0.76, 0, 0.24, 1] as const;
 /**
  * Full-screen entrance shown on every visit. Browsers only allow audio after a user gesture,
  * so the "Entrar" click is what lets the background song start the moment the site opens.
- * "Entrar" stays disabled until the background track can start playing, so a fast click
- * cannot race ahead of the audio download.
+ * "Entrar" stays disabled until the track can play through, or 15s if the browser will not
+ * buffer ahead of a gesture. The gate stays up until play() really starts: a fast click,
+ * or a file that is still loading, sometimes rejects the first play() and must be retried.
  * On enter, the screen splits in two halves that slide to the sides, like an accordion opening;
  * "Entrar" also sets off an explosion from the button.
  */
@@ -19,11 +20,13 @@ export function EntryGate({
   onEnter,
   audioReady,
 }: {
-  onEnter: (withSound: boolean) => void;
+  onEnter: (withSound: boolean) => void | Promise<void>;
   audioReady: boolean;
 }) {
   const [open, setOpen] = useState(true);
   const [burst, setBurst] = useState<Burst | null>(null);
+  const [starting, setStarting] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   // Remove the explosion layer once its animation is over.
   useEffect(() => {
@@ -44,10 +47,7 @@ export function EntryGate({
     };
   }, [open]);
 
-  function enter(withSound: boolean, origin?: HTMLElement) {
-    if (withSound && !audioReady) return;
-    // Must run inside the click handler so the browser treats it as user-initiated playback.
-    onEnter(withSound);
+  function openGate(origin?: HTMLElement) {
     if (!origin) {
       setOpen(false);
       return;
@@ -56,6 +56,42 @@ export function EntryGate({
     setBurst(createBurst(rect.left + rect.width / 2, rect.top + rect.height / 2));
     // Let the blast land for a moment before the gate opens.
     setTimeout(() => setOpen(false), 180);
+  }
+
+  function enter(withSound: boolean, origin?: HTMLElement) {
+    if (starting) return;
+    if (withSound && !audioReady) return;
+    if (!withSound) {
+      void onEnter(false);
+      openGate();
+      return;
+    }
+    setFailed(false);
+    setStarting(true);
+    // play() has to be called in this turn, before the promise is awaited.
+    let settled = false;
+    const timer = window.setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      setStarting(false);
+      setFailed(true);
+    }, 8000);
+    Promise.resolve(onEnter(true)).then(
+      () => {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(timer);
+        setStarting(false);
+        openGate(origin);
+      },
+      () => {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(timer);
+        setStarting(false);
+        setFailed(true);
+      },
+    );
   }
 
   return (
@@ -92,15 +128,20 @@ export function EntryGate({
             <motion.button
               type="button"
               onClick={(e) => enter(true, e.currentTarget)}
-              disabled={!audioReady}
-              aria-busy={!audioReady}
-              autoFocus={audioReady}
-              whileHover={audioReady ? { scale: 1.05 } : undefined}
-              whileTap={audioReady ? { scale: 0.97 } : undefined}
+              disabled={!audioReady || starting}
+              aria-busy={!audioReady || starting}
+              autoFocus={audioReady && !starting}
+              whileHover={audioReady && !starting ? { scale: 1.05 } : undefined}
+              whileTap={audioReady && !starting ? { scale: 0.97 } : undefined}
               className="mt-12 rounded-full bg-gold px-12 py-5 text-lg font-semibold uppercase tracking-widest text-black shadow-[0_0_50px_rgba(212,160,23,0.5)] disabled:cursor-wait disabled:opacity-60 disabled:shadow-none"
             >
-              {audioReady ? intro.enter : intro.enterLoading}
+              {starting ? intro.enterStarting : audioReady ? intro.enter : intro.enterLoading}
             </motion.button>
+            {failed && (
+              <p role="alert" className="mt-4 text-sm text-white/80">
+                {intro.enterError}
+              </p>
+            )}
             <button
               type="button"
               onClick={() => enter(false)}

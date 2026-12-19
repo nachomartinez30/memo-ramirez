@@ -26,6 +26,8 @@ export const intro = {
     "Estás a punto de entrar a un lugar donde el fuelle manda. Prepárate para sentirlo.",
   enter: "Entrar",
   enterLoading: "Cargando…",
+  enterStarting: "Entrando…",
+  enterError: "La música no arrancó. Toca Entrar otra vez.",
   enterMuted: "Entrar sin sonido",
 };
 
